@@ -179,7 +179,7 @@ const SONGS = {
 const track = new Audio(); let useTrack = false;
 track.loop = true; track.preload = 'auto'; track.volume = .8;
 track.addEventListener('canplay', () => { useTrack = true; song = null; trackOn(); }, { once: true });
-track.src = 'musica.mp3';
+track.src = 'Sweet_Child_On_Mine.mp3';
 function trackOn() { if (useTrack && !muted && track.paused && mode !== 'tape' && mode !== 'vhs') track.play().catch(() => {}); }
 function trackUnlock() { if (trackUnlock.done) return; trackUnlock.done = true; track.muted = true; track.play().then(() => { track.pause(); track.muted = false; trackOn(); }).catch(() => { track.muted = false; trackUnlock.done = false; }); }
 function playSong(k) { if (useTrack) { song = null; trackOn(); return; } song = SONGS[k] || null; songStep = 0; if (AC) nextT = AC.currentTime + .05; }
