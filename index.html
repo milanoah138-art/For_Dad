@@ -175,7 +175,14 @@ const SONGS = {
   3: { bpm: 112, lead: [62,65,69,65,67,65,64,62, 64,67,70,67,69,67,65,64, 62,65,69,74,72,70,69,67, 65,64,62,64,65,0,62,0], bass: [38,41,43,45,38,41,43,45] },
   4: { bpm: 128, lead: [72,76,79,84,79,76,72,76, 77,81,84,89,84,81,77,81, 79,83,86,91,86,83,79,83, 84,0,79,0,84,0,0,0], bass: [48,53,55,48,48,53,55,48] }
 };
-function playSong(k) { song = SONGS[k] || null; songStep = 0; if (AC) nextT = AC.currentTime + .05; }
+// ---- canción propia (opcional): si junto al index.html hay un archivo llamado "musica.mp3", suena esa canción en vez de la música de 8 bits ----
+const track = new Audio(); let useTrack = false;
+track.loop = true; track.preload = 'auto'; track.volume = .8;
+track.addEventListener('canplay', () => { useTrack = true; song = null; trackOn(); }, { once: true });
+track.src = 'musica.mp3';
+function trackOn() { if (useTrack && !muted && track.paused && mode !== 'tape' && mode !== 'vhs') track.play().catch(() => {}); }
+function trackUnlock() { if (trackUnlock.done) return; trackUnlock.done = true; track.muted = true; track.play().then(() => { track.pause(); track.muted = false; trackOn(); }).catch(() => { track.muted = false; trackUnlock.done = false; }); }
+function playSong(k) { if (useTrack) { song = null; trackOn(); return; } song = SONGS[k] || null; songStep = 0; if (AC) nextT = AC.currentTime + .05; }
 setInterval(() => {
   if (!AC || !song || muted) return;
   const st = 60 / song.bpm / 2;
@@ -187,7 +194,7 @@ setInterval(() => {
     nextT += st; songStep++;
   }
 }, 50);
-$('mute').addEventListener('click', e => { e.stopPropagation(); muted = !muted; $('mute').textContent = muted ? '×' : '♪'; if (mus) mus.gain.value = muted ? 0 : .22; if (!muted && AC) nextT = AC.currentTime + .05; });
+$('mute').addEventListener('click', e => { e.stopPropagation(); muted = !muted; $('mute').textContent = muted ? '×' : '♪'; if (mus) mus.gain.value = muted ? 0 : .22; if (!muted && AC) nextT = AC.currentTime + .05; if (muted) track.pause(); else trackOn(); });
 
 // ---------------- pantalla siempre en horizontal (si el móvil está en vertical, se gira todo) ----------------
 const stage = $('stage'), coarse = matchMedia('(pointer: coarse)').matches;
@@ -787,7 +794,7 @@ function toTitle() { ['credits', 'banner', 'lvlCard'].forEach(id => show($(id), 
 
 // ---- toques y teclas ----
 function pdown(e) {
-  if (e.target.closest && e.target.closest('button,.btn')) return; audioInit(); if (AC && AC.state === 'suspended') AC.resume();
+  if (e.target.closest && e.target.closest('button,.btn')) return; audioInit(); if (AC && AC.state === 'suspended') AC.resume(); trackUnlock();
   if (mode === 'title') { levelCard(0); return; }
   if (mode === 'dialog') { closeSay(); return; }
   if (mode === 'outro') { show($('banner'), false); levelCard(lvl + 1); return; }
@@ -822,7 +829,7 @@ function vhsFrame(now) {
   requestAnimationFrame(vhsFrame);
 }
 $('tape').addEventListener('click', () => {
-  if (mode !== 'tape') return; mode = 'vhs'; audioInit(); if (AC && AC.state === 'suspended') AC.resume(); SFX.clunk();
+  if (mode !== 'tape') return; mode = 'vhs'; audioInit(); if (AC && AC.state === 'suspended') AC.resume(); trackUnlock(); SFX.clunk();
   try { if (coarse && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
   const tp = $('tape'); tp.classList.add('in');
   setTimeout(() => { tp.classList.add('gone'); show($('vhs'), true); vhsT0 = performance.now(); vhsOn = true; requestAnimationFrame(vhsFrame); }, reduce ? 50 : 850);
